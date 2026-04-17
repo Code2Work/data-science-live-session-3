@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Veri Temizleme ve Kesif — code2work DS</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  :root {
+    --green: #71D000; --black: #15191F; --orange: #FF6B35;
+    --blue: #0066C8; --teal: #2C857A; --purple: #B15CFF; --code-bg: #1a1e2e;
+  }
+  body { font-family: 'Outfit', sans-serif; background: var(--black); color: #fff; overflow: hidden; height: 100vh; width: 100vw; }
+  .slide { display: none; flex-direction: column; justify-content: center; align-items: center; height: 100vh; width: 100vw; padding: 60px 80px; position: relative; animation: fadeIn 0.4s ease; }
+  .slide.active { display: flex; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+  .brand-bar { position: fixed; top: 0; left: 0; right: 0; height: 4px; background: linear-gradient(90deg, var(--green), var(--teal), var(--blue)); z-index: 100; }
+  .progress-bar { position: fixed; bottom: 0; left: 0; height: 3px; background: var(--green); transition: width 0.4s ease; z-index: 100; }
+  .slide-counter { position: fixed; bottom: 20px; right: 40px; font-size: 14px; color: rgba(255,255,255,0.3); font-weight: 300; z-index: 100; }
+  .logo { position: fixed; top: 20px; left: 40px; font-size: 18px; font-weight: 700; color: var(--green); z-index: 100; letter-spacing: -0.5px; }
+  .logo span { color: rgba(255,255,255,0.5); font-weight: 400; }
+  .nav-hint { position: fixed; bottom: 20px; left: 40px; font-size: 12px; color: rgba(255,255,255,0.2); z-index: 100; }
+  h1 { font-size: 56px; font-weight: 700; line-height: 1.1; margin-bottom: 24px; letter-spacing: -1px; }
+  h2 { font-size: 42px; font-weight: 600; line-height: 1.2; margin-bottom: 20px; letter-spacing: -0.5px; }
+  h3 { font-size: 28px; font-weight: 500; margin-bottom: 16px; color: rgba(255,255,255,0.9); }
+  p, li { font-size: 22px; line-height: 1.6; font-weight: 300; color: rgba(255,255,255,0.8); }
+  ul { list-style: none; }
+  ul li { padding: 8px 0; padding-left: 28px; position: relative; }
+  ul li::before { content: ''; position: absolute; left: 0; top: 18px; width: 10px; height: 10px; background: var(--green); border-radius: 50%; }
+  .accent { color: var(--green); }
+  .accent-orange { color: var(--orange); }
+  .accent-blue { color: var(--blue); }
+  .accent-teal { color: var(--teal); }
+  .accent-purple { color: var(--purple); }
+  .dim { color: rgba(255,255,255,0.4); }
+  code { font-family: 'SF Mono', 'Fira Code', monospace; background: rgba(113, 208, 0, 0.1); padding: 2px 8px; border-radius: 4px; font-size: 20px; }
+  pre { background: var(--code-bg); border-radius: 12px; padding: 24px 32px; font-family: 'SF Mono', 'Fira Code', monospace; font-size: 18px; line-height: 1.6; overflow-x: auto; width: 100%; max-width: 950px; border: 1px solid rgba(113, 208, 0, 0.15); margin-top: 16px; }
+  .kw { color: #c792ea; } .fn { color: #82aaff; } .str { color: #c3e88d; } .cm { color: #546e7a; } .num { color: #f78c6c; }
+  .center-content { display: flex; flex-direction: column; align-items: center; text-align: center; max-width: 1000px; }
+  .left-content { display: flex; flex-direction: column; align-items: flex-start; width: 100%; max-width: 1050px; }
+  .pipeline { display: flex; align-items: center; gap: 10px; margin: 32px 0; flex-wrap: wrap; justify-content: center; }
+  .pipeline-step { background: rgba(113, 208, 0, 0.1); border: 1px solid rgba(113, 208, 0, 0.3); border-radius: 12px; padding: 14px 22px; font-size: 18px; font-weight: 500; }
+  .pipeline-step.done { background: rgba(113, 208, 0, 0.25); border-color: var(--green); }
+  .pipeline-step.now { background: rgba(255, 107, 53, 0.2); border-color: var(--orange); color: var(--orange); font-weight: 700; }
+  .pipeline-arrow { font-size: 22px; color: var(--green); }
+  .section-tag { display: inline-block; background: rgba(113, 208, 0, 0.15); color: var(--green); font-size: 14px; font-weight: 600; padding: 6px 16px; border-radius: 20px; margin-bottom: 20px; text-transform: uppercase; letter-spacing: 1px; }
+  .subtitle { font-size: 24px; color: rgba(255,255,255,0.5); font-weight: 300; margin-top: 8px; }
+  .highlight-box { background: linear-gradient(135deg, rgba(113,208,0,0.1), rgba(44,133,122,0.1)); border-left: 4px solid var(--green); border-radius: 0 12px 12px 0; padding: 20px 28px; margin: 16px 0; width: 100%; max-width: 900px; }
+  .highlight-box p { font-size: 20px; font-style: italic; color: rgba(255,255,255,0.9); }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 24px; width: 100%; max-width: 1100px; margin-top: 24px; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; width: 100%; max-width: 1000px; margin-top: 24px; }
+  .card { background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); border-radius: 16px; padding: 32px; text-align: center; }
+  .card .emoji { font-size: 48px; margin-bottom: 12px; }
+  .card h3 { font-size: 22px; margin-bottom: 8px; }
+  .card p { font-size: 18px; }
+  .title-slide { background: radial-gradient(ellipse at 30% 50%, rgba(113,208,0,0.08) 0%, transparent 60%), radial-gradient(ellipse at 70% 80%, rgba(44,133,122,0.06) 0%, transparent 50%); }
+  .section-slide { background: radial-gradient(ellipse at 50% 50%, rgba(113,208,0,0.06) 0%, transparent 60%); }
+  table { width: 100%; max-width: 800px; border-collapse: collapse; margin-top: 16px; }
+  th, td { padding: 12px 20px; text-align: left; font-size: 18px; border-bottom: 1px solid rgba(255,255,255,0.08); }
+  th { color: var(--green); font-weight: 600; font-size: 16px; text-transform: uppercase; letter-spacing: 0.5px; }
+  td { color: rgba(255,255,255,0.75); font-weight: 300; }
+</style>
+</head>
+<body>
+
+<div class="brand-bar"></div>
+<div class="logo">code2work <span>| DS Live</span></div>
+<div class="progress-bar" id="progress"></div>
+<div class="slide-counter" id="counter"></div>
+<div class="nav-hint">&#8592; &#8594; ile gezin</div>
+
+<!-- SLIDE 1: Kapak -->
+<div class="slide title-slide active" data-slide="1">
+  <div class="center-content">
+    <div class="section-tag">Canli Ders &mdash; 16 Nisan 2026</div>
+    <h1>Veri Temizleme ve<br><span class="accent">Kesif</span></h1>
+    <p class="subtitle">Veriyi taniyoruz, temizliyoruz, gorsellestiriyoruz</p>
+  </div>
+</div>
+
+<!-- SLIDE 2: Gecen hafta -->
+<div class="slide" data-slide="2">
+  <div class="center-content">
+    <div class="section-tag">Gecen Hafta</div>
+    <h2>Pipeline'i Tanimistik</h2>
+    <div class="pipeline">
+      <div class="pipeline-step done">SQL</div>
+      <div class="pipeline-arrow">&rarr;</div>
+      <div class="pipeline-step done">Python</div>
+      <div class="pipeline-arrow">&rarr;</div>
+      <div class="pipeline-step done">NumPy</div>
+      <div class="pipeline-arrow">&rarr;</div>
+      <div class="pipeline-step done">Pandas</div>
+      <div class="pipeline-arrow">&rarr;</div>
+      <div class="pipeline-step done">Matplotlib</div>
+    </div>
+    <p style="margin-top: 24px;">Eurovision verisiyle uctan uca: <code>read_csv</code> &rarr; <code>head</code> &rarr; <code>plot</code></p>
+    <p style="margin-top: 12px;" class="dim">Yolu gorduk. Simdi her duraga yakindan bakalim.</p>
+  </div>
+</div>
+
+<!-- SLIDE 3: Bu hafta -->
+<div class="slide section-slide" data-slide="3">
+  <div class="center-content">
+    <div class="section-tag">Bu Hafta</div>
+    <h2>Pandas'in Temelleri</h2>
+    <div class="grid-3">
+      <div class="card">
+        <div class="emoji">🔍</div>
+        <h3 class="accent">Kesfet</h3>
+        <p><code>info</code>, <code>describe</code>,<br><code>shape</code>, <code>head</code></p>
+      </div>
+      <div class="card">
+        <div class="emoji">🧹</div>
+        <h3 class="accent-orange">Temizle</h3>
+        <p><code>isna</code>, <code>dropna</code>,<br><code>fillna</code></p>
+      </div>
+      <div class="card">
+        <div class="emoji">📊</div>
+        <h3 class="accent-teal">Gorsellesir</h3>
+        <p><code>.plot()</code> ile bar,<br>line, histogram</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SLIDE 4: Eksik veri -->
+<div class="slide" data-slide="4">
+  <div class="left-content">
+    <div class="section-tag">Temizlik</div>
+    <h2>Gercek Veride <span class="accent-orange">Eksikler</span> Olur</h2>
+    <p>Eurovision verisinde 21 kolondan 10'unda eksik deger var. Hepsi hata mi?</p>
+    <div class="grid-2" style="margin-top: 28px;">
+      <div class="card" style="text-align: left;">
+        <h3 class="accent">✅ Beklenen Eksik</h3>
+        <p><code>points_tele_final</code> → 2016 oncesi bu ayrim yoktu</p>
+        <p style="margin-top: 8px;"><code>sf_num</code> → 2004 oncesi yari final yoktu</p>
+      </div>
+      <div class="card" style="text-align: left;">
+        <h3 class="accent-orange">⚠️ Veri Sorunu</h3>
+        <p><code>lyricists</code> → 749 kayit eksik. Birileri doldurmamis.</p>
+      </div>
+    </div>
+    <div class="highlight-box" style="margin-top: 28px;">
+      <p>Onemli olan: <strong>neden eksik?</strong> Cevap stratejini belirler (sil mi, doldur mu, birak mi).</p>
+    </div>
+  </div>
+</div>
+
+<!-- SLIDE 5: Filtre + say -->
+<div class="slide" data-slide="5">
+  <div class="left-content">
+    <div class="section-tag">Filtre + Say</div>
+    <h2>Veriye <span class="accent">Soru</span> Sor</h2>
+    <pre><span class="cm"># Turkiye'nin yarismacilari</span>
+tr = contestants[contestants[<span class="str">'to_country_id'</span>] == <span class="str">'tr'</span>]
+
+<span class="cm"># En cok katilan 10 ulke</span>
+contestants[<span class="str">'to_country'</span>].<span class="fn">value_counts</span>().<span class="fn">head</span>(<span class="num">10</span>)
+
+<span class="cm"># 2000+ final top 5</span>
+contestants.<span class="fn">query</span>(<span class="str">'year >= 2000 and place_final <= 5'</span>)</pre>
+    <p style="margin-top: 20px;">Filtrele &rarr; say &rarr; sirala &rarr; <span class="accent">gorsellesir.</span></p>
+  </div>
+</div>
+
+<!-- SLIDE 6: Grafikler -->
+<div class="slide section-slide" data-slide="6">
+  <div class="center-content">
+    <div class="section-tag">Gorsellestirme</div>
+    <h2>Veriyi Gozle Gor</h2>
+    <div class="grid-3" style="margin-top: 32px;">
+      <div class="card">
+        <div class="emoji">📊</div>
+        <h3>Bar Chart</h3>
+        <p>En cok kazanan ulkeler<br><code>.plot(kind='barh')</code></p>
+      </div>
+      <div class="card">
+        <div class="emoji">📈</div>
+        <h3>Line Chart</h3>
+        <p>Yillara gore degisim<br><code>plt.plot()</code></p>
+      </div>
+      <div class="card">
+        <div class="emoji">📉</div>
+        <h3>Histogram</h3>
+        <p>Puan dagilimi<br><code>.plot(kind='hist')</code></p>
+      </div>
+    </div>
+    <p style="margin-top: 32px;">Bugunku dersde en az <strong>6-7 grafik</strong> cikaracagiz.</p>
+  </div>
+</div>
+
+<!-- SLIDE 7: Baslayalim -->
+<div class="slide" data-slide="7">
+  <div class="center-content">
+    <div class="section-tag">Ders Akisi</div>
+    <h2>Tek Notebook, 6 Bolum</h2>
+    <table style="margin-top: 24px;">
+      <tr><th>#</th><th>Bolum</th><th>Ne yapacagiz</th></tr>
+      <tr><td>1</td><td>Ilk bakis</td><td><code>shape</code>, <code>info</code>, <code>describe</code></td></tr>
+      <tr><td>2</td><td>Eksik veri</td><td><code>isna</code>, <code>dropna</code>, <code>fillna</code></td></tr>
+      <tr><td>3</td><td>Filtreleme</td><td><code>[]</code>, <code>query</code></td></tr>
+      <tr><td>4</td><td>Say + sirala</td><td><code>value_counts</code>, <code>nlargest</code></td></tr>
+      <tr><td>5</td><td>Grafikler</td><td>bar, line, histogram</td></tr>
+      <tr><td>6</td><td>Mini proje</td><td>Eurovision'un gorsel hikayesi</td></tr>
+    </table>
+    <p style="margin-top: 40px; font-size: 28px; font-weight: 600;">Jupyter'i acalim &mdash; <span class="accent">basliyoruz!</span></p>
+  </div>
+</div>
+
+<script>
+  const slides = document.querySelectorAll('.slide');
+  let current = 0;
+  function showSlide(n) {
+    slides[current].classList.remove('active');
+    current = Math.max(0, Math.min(n, slides.length - 1));
+    slides[current].classList.add('active');
+    document.getElementById('progress').style.width = ((current) / (slides.length - 1)) * 100 + '%';
+    document.getElementById('counter').textContent = (current + 1) + ' / ' + slides.length;
+  }
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === ' ') { e.preventDefault(); showSlide(current + 1); }
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); showSlide(current - 1); }
+    else if (e.key === 'Home') { showSlide(0); }
+    else if (e.key === 'End') { showSlide(slides.length - 1); }
+  });
+  let touchStartX = 0;
+  document.addEventListener('touchstart', (e) => { touchStartX = e.touches[0].clientX; });
+  document.addEventListener('touchend', (e) => { const diff = touchStartX - e.changedTouches[0].clientX; if (Math.abs(diff) > 50) { diff > 0 ? showSlide(current + 1) : showSlide(current - 1); } });
+  showSlide(0);
+</script>
+
+</body>
+</html>
